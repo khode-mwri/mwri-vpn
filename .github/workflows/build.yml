@@ -1,8 +1,9 @@
 name: build-windows
 on:
   push:
-    branches: [main]
+    branches: [main, aboodani, mashouri, behbouni]
     tags: ["v*"]
+  pull_request:
   workflow_dispatch:
 jobs:
   build:
@@ -14,6 +15,7 @@ jobs:
         with:
           node-version: 22
       - name: Build Tauri app (NSIS setup)
+        working-directory: src-tauri
         run: |
           npm install -g @tauri-apps/cli@^2
           tauri build
