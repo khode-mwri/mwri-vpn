@@ -28,3 +28,14 @@ Optimizer, race and watchdog are next. Not yet compile-verified on Windows.
 - معشوری: architect, main implementation (Rust/Tauri UI)
 - آبودانی: engines/cores, installer, CI, technical review
 - بهبهونی: research, test design, QA, visual verification
+
+## License
+
+Mwri VPN is free software licensed under the GNU Affero General Public
+License v3.0 (AGPL-3.0); see `LICENSE`.
+
+Bundled cores are separate, unmodified binaries under their own licences
+(warp-plus MIT with embedded Psiphon Tunnel Core GPL-3.0, Aether AGPL-3.0,
+Xray MPL-2.0, Tor BSD-3-Clause). Full licence texts and the source offer
+for the exact bundled versions ship in `cores/licenses/` inside the setup
+and are listed in `THIRD_PARTY_NOTICES.md` and `cores.lock.json`.
