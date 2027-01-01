@@ -1,184 +1,184 @@
 {
- "comment": "Each method owns its settings schema. Global settings live separately. Optimizer searches only that method's space.",
- "global": {
-  "autoConnect": false,
-  "autostart": false,
-  "failoverThresholdMs": 800,
-  "language": "fa",
-  "proxyMode": "system",
-  "watchdog": true
- },
- "methods": [
-  {
-   "core": "warp-plus | aether",
-   "id": "warp",
-   "settings": {
-    "dns": {
-     "default": "1.1.1.1",
-     "type": "string"
-    },
-    "endpoint": {
-     "default": "auto",
-     "optimizer": "scan",
-     "type": "string"
-    },
-    "ipv6": {
-     "default": false,
-     "type": "boolean"
-    },
-    "mtu": {
-     "default": 1280,
-     "optimizer": [
-      1280,
-      1200,
-      1100
-     ],
-     "type": "number"
-    },
-    "port": {
-     "default": 2408,
-     "optimizer": [
-      2408,
-      500,
-      1701,
-      4500
-     ],
-     "type": "number"
-    },
-    "warpPlusLicense": {
-     "default": null,
-     "type": "secret"
-    }
-   }
+  "comment": "Each method owns its settings schema. Global settings live separately. Optimizer searches only that method's space.",
+  "global": {
+    "autoConnect": false,
+    "autostart": false,
+    "failoverThresholdMs": 800,
+    "language": "fa",
+    "proxyMode": "system",
+    "watchdog": true
   },
-  {
-   "core": "warp-plus | aether",
-   "id": "gool",
-   "settings": {
-    "exitCountry": {
-     "default": "auto",
-     "optimizer": [
-      "DE",
-      "NL",
-      "GB",
-      "auto"
-     ],
-     "type": "string"
+  "methods": [
+    {
+      "core": "warp-plus | aether",
+      "id": "warp",
+      "settings": {
+        "dns": {
+          "default": "1.1.1.1",
+          "type": "string"
+        },
+        "endpoint": {
+          "default": "auto",
+          "optimizer": "scan",
+          "type": "string"
+        },
+        "ipv6": {
+          "default": false,
+          "type": "boolean"
+        },
+        "mtu": {
+          "default": 1280,
+          "optimizer": [
+            1280,
+            1200,
+            1100
+          ],
+          "type": "number"
+        },
+        "port": {
+          "default": 2408,
+          "optimizer": [
+            2408,
+            500,
+            1701,
+            4500
+          ],
+          "type": "number"
+        },
+        "warpPlusLicense": {
+          "default": null,
+          "type": "secret"
+        }
+      }
     },
-    "innerEndpoint": {
-     "default": "auto",
-     "optimizer": "scan",
-     "type": "string"
+    {
+      "core": "warp-plus | aether",
+      "id": "gool",
+      "settings": {
+        "exitCountry": {
+          "default": "auto",
+          "optimizer": [
+            "DE",
+            "NL",
+            "GB",
+            "auto"
+          ],
+          "type": "string"
+        },
+        "innerEndpoint": {
+          "default": "auto",
+          "optimizer": "scan",
+          "type": "string"
+        },
+        "outerEndpoint": {
+          "default": "auto",
+          "optimizer": "scan",
+          "type": "string"
+        }
+      }
     },
-    "outerEndpoint": {
-     "default": "auto",
-     "optimizer": "scan",
-     "type": "string"
+    {
+      "core": "aether (bundled Psiphon client in pt/, no separate core in v1)",
+      "id": "psiphon",
+      "settings": {
+        "cdnFronting": {
+          "default": true,
+          "type": "boolean"
+        },
+        "cleanEdgeIp": {
+          "default": null,
+          "optimizer": "scan",
+          "type": "string"
+        },
+        "customSni": {
+          "default": null,
+          "type": "string"
+        },
+        "exitCountry": {
+          "default": "auto",
+          "optimizer": [
+            "CA",
+            "DE",
+            "NL",
+            "auto"
+          ],
+          "type": "string"
+        }
+      }
+    },
+    {
+      "core": "tor + lyrebird",
+      "id": "tor",
+      "settings": {
+        "bridgeType": {
+          "default": "snowflake",
+          "optimizer": [
+            "snowflake",
+            "obfs4",
+            "webtunnel"
+          ],
+          "type": "string"
+        },
+        "bridges": {
+          "default": [],
+          "type": "string[]"
+        },
+        "exitCountry": {
+          "default": "auto",
+          "type": "string"
+        }
+      }
+    },
+    {
+      "core": "xray",
+      "id": "xray-mitm",
+      "settings": {
+        "caInstalled": {
+          "default": false,
+          "type": "boolean"
+        },
+        "configImport": {
+          "default": null,
+          "type": "string"
+        },
+        "frontDomain": {
+          "default": null,
+          "type": "string"
+        },
+        "sni": {
+          "default": null,
+          "type": "string"
+        }
+      }
+    },
+    {
+      "core": "aether (AGPL-3.0, separate process)",
+      "id": "aether",
+      "settings": {
+        "exitCountry": {
+          "default": "auto",
+          "type": "string"
+        },
+        "nested": {
+          "default": "none",
+          "optimizer": [
+            "none",
+            "gool",
+            "mim"
+          ],
+          "type": "string"
+        },
+        "transport": {
+          "default": "masque-h3",
+          "optimizer": [
+            "masque-h3",
+            "masque-h2",
+            "wireguard"
+          ],
+          "type": "string"
+        }
+      }
     }
-   }
-  },
-  {
-   "core": "aether (bundled pt/Psiphon console client)",
-   "id": "psiphon",
-   "settings": {
-    "cdnFronting": {
-     "default": true,
-     "type": "boolean"
-    },
-    "cleanEdgeIp": {
-     "default": null,
-     "optimizer": "scan",
-     "type": "string"
-    },
-    "customSni": {
-     "default": null,
-     "type": "string"
-    },
-    "exitCountry": {
-     "default": "auto",
-     "optimizer": [
-      "CA",
-      "DE",
-      "NL",
-      "auto"
-     ],
-     "type": "string"
-    }
-   }
-  },
-  {
-   "core": "tor + lyrebird",
-   "id": "tor",
-   "settings": {
-    "bridgeType": {
-     "default": "snowflake",
-     "optimizer": [
-      "snowflake",
-      "obfs4",
-      "webtunnel"
-     ],
-     "type": "string"
-    },
-    "bridges": {
-     "default": [],
-     "type": "string[]"
-    },
-    "exitCountry": {
-     "default": "auto",
-     "type": "string"
-    }
-   }
-  },
-  {
-   "core": "xray",
-   "id": "xray-mitm",
-   "settings": {
-    "caInstalled": {
-     "default": false,
-     "type": "boolean"
-    },
-    "configImport": {
-     "default": null,
-     "type": "string"
-    },
-    "frontDomain": {
-     "default": null,
-     "type": "string"
-    },
-    "sni": {
-     "default": null,
-     "type": "string"
-    }
-   }
-  },
-  {
-   "core": "aether (AGPL-3.0, separate process)",
-   "id": "aether",
-   "settings": {
-    "exitCountry": {
-     "default": "auto",
-     "type": "string"
-    },
-    "nested": {
-     "default": "none",
-     "optimizer": [
-      "none",
-      "gool",
-      "mim"
-     ],
-     "type": "string"
-    },
-    "transport": {
-     "default": "masque-h3",
-     "optimizer": [
-      "masque-h3",
-      "masque-h2",
-      "wireguard"
-     ],
-     "type": "string"
-    }
-   }
-  }
- ],
- "schemaVersion": 1
+  ],
+  "schemaVersion": 1
 }

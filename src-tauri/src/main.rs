@@ -141,6 +141,11 @@ impl MwriVpnCore {
     }
 
     fn resolve_proxy_journal(&mut self, force_restore: bool) -> Result<StateSnapshot, String> {
+        if !matches!(self.state.phase(), AppPhase::Idle | AppPhase::Error) {
+            return Err(
+                "proxy journal can only be resolved while idle or in error state".into(),
+            );
+        }
         self.proxy
             .resolve(force_restore)
             .map_err(|err| err.to_string())?;
@@ -181,7 +186,10 @@ impl MwriVpnCore {
     }
 }
 
-struct SharedCore(Mutex<MwriVpnCore>);
+struct SharedCore {
+    core: Mutex<MwriVpnCore>,
+    cancel_connect: AtomicBool,
+}
 
 fn emit_state(app: &tauri::AppHandle, snapshot: &StateSnapshot) {
     let _ = app.emit("mwri-vpn://state", snapshot);

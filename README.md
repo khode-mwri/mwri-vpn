@@ -21,7 +21,7 @@ Step 1 (معشوری): central state machine with operation IDs, engine adapter
 contract, transactional System Proxy journal with exact restore and manual
 change detection, process supervisor (Windows Job Object, kill on close),
 and the first real adapter (warp-plus) wired to Tauri commands
-`get_state`, `connect_warp`, `disconnect` with `mwri-vpn://state` events.
+`get_state`, `connect_warp`, `disconnect`, `resolve_proxy_journal` with `mwri-vpn://state` events.
 Optimizer, race and watchdog are next. Not yet compile-verified on Windows.
 
 ## Roles

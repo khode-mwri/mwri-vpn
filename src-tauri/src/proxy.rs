@@ -151,6 +151,11 @@ impl<B: ProxyBackend> ProxyManager<B> {
             return Err(ProxyError::ChangedByUser);
         }
         self.backend.write(&journal.previous)?;
+        if self.backend.read()? != journal.previous {
+            return Err(ProxyError::Backend(
+                "proxy restore read-back did not match the previous value".into(),
+            ));
+        }
         std::fs::remove_file(&self.journal_path)
             .map_err(|err| ProxyError::Journal(err.to_string()))?;
         Ok(true)
@@ -165,6 +170,11 @@ impl<B: ProxyBackend> ProxyManager<B> {
         };
         if force_restore {
             self.backend.write(&journal.previous)?;
+            if self.backend.read()? != journal.previous {
+                return Err(ProxyError::Backend(
+                    "proxy restore read-back did not match the previous value".into(),
+                ));
+            }
         }
         std::fs::remove_file(&self.journal_path)
             .map_err(|err| ProxyError::Journal(err.to_string()))?;
