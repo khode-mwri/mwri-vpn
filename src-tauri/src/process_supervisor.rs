@@ -16,12 +16,23 @@ impl SupervisedProcess {
         working_dir: &Path,
     ) -> std::io::Result<Self> {
         let mut command = Command::new(program);
-        command
-            .args(args)
-            .current_dir(working_dir)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null())
-            .stderr(Stdio::null());
+        command.args(args).current_dir(working_dir).stdin(Stdio::null());
+        // Core output goes to a rotating log in the app data dir when
+        // MWRI_VPN_LOG_DIR is set; arguments (which may hold secrets)
+        // are never logged.
+        match core_log_file() {
+            Some(file) => {
+                let err_file = file.try_clone().ok();
+                command.stdout(Stdio::from(file));
+                match err_file {
+                    Some(err_file) => { command.stderr(Stdio::from(err_file)); }
+                    None => { command.stderr(Stdio::null()); }
+                }
+            }
+            None => {
+                command.stdout(Stdio::null()).stderr(Stdio::null());
+            }
+        }
         #[cfg(windows)]
         {
             use std::os::windows::process::CommandExt;
@@ -165,4 +176,17 @@ mod platform {
             Ok(handle)
         }
     }
+}
+
+fn core_log_file() -> Option<std::fs::File> {
+    let dir = std::env::var_os("MWRI_VPN_LOG_DIR")?;
+    let dir = PathBuf::from(dir);
+    std::fs::create_dir_all(&dir).ok()?;
+    let path = dir.join("cores.log");
+    if let Ok(meta) = std::fs::metadata(&path) {
+        if meta.len() > 2 * 1024 * 1024 {
+            let _ = std::fs::rename(&path, dir.join("cores.log.1"));
+        }
+    }
+    std::fs::OpenOptions::new().create(true).append(true).open(path).ok()
 }
