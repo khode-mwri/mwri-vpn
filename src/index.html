@@ -45,8 +45,19 @@ aside h2{margin:0;font-size:19px}aside p{color:var(--muted);font-size:13px;margi
 <div class="error" id="error"></div>
 </main>
 <aside><h2>متودها</h2><button id="race" class="opt" style="margin:8px 0;background:transparent;border:1px solid var(--lime);color:var(--lime);border-radius:8px;padding:7px 14px;cursor:pointer;font-family:inherit">تست موازی همه متودها</button><div id="race-results" style="font-size:13px;line-height:2"></div><p>هر متود تنظیمات و هسته خودش را دارد. تست موازی هنوز پیاده نشده؛ امتیازی نمایش داده نمی‌شود تا واقعاً سنجیده شود.</p><div id="methods"></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">
+<button data-sub="1" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب موری اروپا</button>
+<button data-sub="2" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب موری آمریکا</button>
+<button data-sub="3" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب موری آسیا</button>
+<button data-sub="4" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب موری اروپای محدود</button>
+<button data-sub="5" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب موری بقیه</button>
+<button data-sub="public" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب عمومی VLESS</button>
+</div>
 <label style="display:block;margin-top:14px;color:var(--muted);font-size:12px">کانفیگ Xray (JSON)</label>
-<textarea id="xray-config" rows="4" style="width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder='{"outbounds":[...]}'></textarea><details style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+<textarea id="xray-config" rows="4" style="width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder='{"outbounds":[...]}'></textarea>
+<button id="tor-bridges-fetch" style="margin-top:12px;background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 12px;cursor:pointer;font-family:inherit">گرفتن بریج عمومی Tor</button>
+<label style="display:block;margin-top:10px;color:var(--muted);font-size:12px">بریج‌های Tor</label>
+<textarea id="tor-bridges" rows="3" style="width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder="obfs4 ..."></textarea><details style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
 <summary style="cursor:pointer;font-weight:700">درباره و لایسنس</summary>
 <div style="font-size:13px;color:var(--muted);line-height:2;margin-top:8px">
 Mwri VPN با لایسنس <b>AGPL-3.0</b> منتشر می‌شود.<br>
@@ -81,6 +92,7 @@ const settingFields={
 function cleanSettings(id){
   const raw={...settingsFor(id)};
   if(id==='xray') raw.config_json=document.getElementById('xray-config').value;
+  if(id==='tor') raw.bridges=document.getElementById('tor-bridges').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
   for(const k of Object.keys(raw)) if(raw[k]===''||raw[k]===null) delete raw[k];
   return raw;
 }
@@ -161,6 +173,47 @@ async function optimizeMethod(id){
   try{snapshot=await invoke('get_state');}catch(_){}
   render();
 }
+function linkToXray(link){
+  const u=new URL(link); const q=u.searchParams;
+  const stream={network:q.get('type')||'tcp'};
+  const security=q.get('security')||'';
+  if(security==='tls'){stream.security='tls';stream.tlsSettings={serverName:q.get('sni')||u.hostname,fingerprint:q.get('fp')||'chrome'};}
+  else if(security==='reality'){stream.security='reality';stream.realitySettings={serverName:q.get('sni')||'',fingerprint:q.get('fp')||'chrome',publicKey:q.get('pbk')||'',shortId:q.get('sid')||''};}
+  if(stream.network==='ws') stream.wsSettings={path:q.get('path')||'/',headers:{Host:q.get('host')||u.hostname}};
+  if(stream.network==='grpc') stream.grpcSettings={serviceName:q.get('serviceName')||''};
+  const outbound=u.protocol==='trojan:'
+    ?{protocol:'trojan',settings:{servers:[{address:u.hostname,port:Number(u.port)||443,password:decodeURIComponent(u.username)}]},streamSettings:stream}
+    :{protocol:'vless',settings:{vnext:[{address:u.hostname,port:Number(u.port)||443,users:[{id:u.username,encryption:'none',flow:q.get('flow')||''}]}]},streamSettings:stream};
+  return {outbounds:[outbound]};
+}
+document.querySelectorAll('[data-sub]').forEach(b=>{
+  b.onclick=async()=>{
+    const n=b.dataset.sub; b.disabled=true;
+    try{
+      const url=n==='public'
+        ?'https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/refs/heads/main/BLACK_VLESS_RUS_mobile.txt'
+        :'https://raw.githubusercontent.com/khode-mwri/MWRI/main/output/sub'+n+'_sub.txt';
+      let text=await (await fetch(url)).text();
+      if(!text.includes('://')){try{text=atob(text.trim());}catch(_){}}
+      const line=text.split(/\r?\n/).find(l=>l.startsWith('vless://')||l.startsWith('trojan://'));
+      if(!line) throw new Error('کانفیگ قابل استفاده‌ای در ساب پیدا نشد');
+      $('xray-config').value=JSON.stringify(linkToXray(line),null,2);
+      $('error').textContent='';
+    }catch(e){$('error').textContent='ساب '+n+': '+e;}
+    b.disabled=false;
+  };
+});
+$('tor-bridges-fetch').onclick=async()=>{
+  try{
+    const url='https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/TOR-BRIDGES/TOR_BRIDGES_TOP100.txt';
+    const text=await (await fetch(url)).text();
+    const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).slice(0,20);
+    $('tor-bridges').value=lines.join('\n');
+    const obj={...settingsFor('tor')};
+    obj.bridge_type=lines.some(l=>l.startsWith('obfs4'))?'obfs4':(lines.some(l=>l.startsWith('webtunnel'))?'webtunnel':obj.bridge_type);
+    saveSettings('tor',obj); render(); $('error').textContent='';
+  }catch(e){$('error').textContent='بریج Tor: '+e;}
+};
 $('race').onclick=async()=>{
   $('error').textContent=''; $('race').disabled=true;
   const results=[];
