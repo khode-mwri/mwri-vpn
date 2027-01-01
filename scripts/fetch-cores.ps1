@@ -33,10 +33,14 @@ foreach ($core in $lock.cores) {
     foreach ($pattern in $core.keep) {
         Get-ChildItem -Path $extract -Recurse -File -Filter $pattern | ForEach-Object {
             $rel = $_.FullName.Substring($extract.Length + 1)
-            $target = Join-Path $dest $rel
+            # Flatten archive subfolders (e.g. tor/tor.exe, tor/pluggable_transports/*)
+            # so cores/<id>/<exe> is where adapters and the bundle guard expect it.
+            # Aether's pt/ tree stays intact beside aether.exe.
+            $flat = if ($rel -like 'pt\*' -or $rel -like 'pt/*') { $rel } else { Split-Path $rel -Leaf }
+            $target = Join-Path $dest $flat
             New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
             Copy-Item $_.FullName $target -Force
-            $kept += $rel
+            $kept += $flat
         }
     }
     if ($kept.Count -eq 0) { throw "Nothing kept for $($core.id); archive layout changed?" }
@@ -58,5 +62,33 @@ foreach ($core in $lock.cores) {
 $installed | ConvertTo-Json -Depth 5 |
     Set-Content (Join-Path $coresDir 'CORES-INSTALLED.json')
 Copy-Item (Join-Path $root 'cores.lock.json') (Join-Path $coresDir 'cores.lock.json') -Force
+Copy-Item (Join-Path $root 'THIRD_PARTY_NOTICES.md') (Join-Path $coresDir 'THIRD_PARTY_NOTICES.md') -Force
+
+# Full licence texts for every bundled core, fetched from the pinned
+# upstream tags so the setup always carries them (AGPL/GPL/MPL/BSD).
+$licDir = Join-Path $coresDir 'licenses'
+New-Item -ItemType Directory -Force $licDir | Out-Null
+$licences = @(
+    @{ file = 'warp-plus-MIT.txt';        url = 'https://raw.githubusercontent.com/bepass-org/warp-plus/v1.2.6/LICENSE' },
+    @{ file = 'psiphon-GPL-3.0.txt';      url = 'https://raw.githubusercontent.com/Psiphon-Labs/psiphon-tunnel-core/master/LICENSE' },
+    @{ file = 'aether-AGPL-3.0.txt';      url = 'https://raw.githubusercontent.com/CluvexStudio/Aether/v2.5.0/LICENSE' },
+    @{ file = 'xray-MPL-2.0.txt';         url = 'https://raw.githubusercontent.com/XTLS/Xray-core/v26.12.31/LICENSE' },
+    @{ file = 'tor-BSD-3-Clause.txt';     url = 'https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-3-Clause.txt' }
+)
+foreach ($lic in $licences) {
+    Invoke-WebRequest -Uri $lic.url -OutFile (Join-Path $licDir $lic.file)
+    if ((Get-Item (Join-Path $licDir $lic.file)).Length -lt 500) {
+        throw "Licence text $($lic.file) looks truncated"
+    }
+}
+
+# Written offer of source for the exact bundled versions (AGPL/GPL).
+$offer = @('Source code for the exact bundled core versions:', '')
+foreach ($core in $lock.cores) {
+    $offer += "$($core.id) $($core.version) - $($core.license)"
+    $offer += "  source: $($core.source)"
+    $offer += "  archive: $($core.sourceArchive)"
+}
+$offer | Set-Content (Join-Path $licDir 'SOURCE-OFFER.txt')
 Remove-Item $tmp -Recurse -Force
 Write-Host "All cores fetched and hash-verified."

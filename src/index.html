@@ -41,25 +41,69 @@ aside h2{margin:0;font-size:19px}aside p{color:var(--muted);font-size:13px;margi
 <div><b id="exit">سنجیده نشده</b><span>خروجی</span></div>
 </div>
 <button class="action" id="action" disabled>در حال بارگذاری…</button>
+<button class="action" id="test" style="display:none;margin-inline-start:10px;background:transparent;color:var(--lime);border:1px solid var(--lime)">تست واقعی تونل</button>
 <div class="error" id="error"></div>
 </main>
-<aside><h2>متودها</h2><p>تست موازی هنوز پیاده نشده؛ امتیازی نمایش داده نمی‌شود تا واقعاً سنجیده شود.</p><div id="methods"></div></aside>
+<aside><h2>متودها</h2><button id="race" class="opt" style="margin:8px 0;background:transparent;border:1px solid var(--lime);color:var(--lime);border-radius:8px;padding:7px 14px;cursor:pointer;font-family:inherit">تست موازی همه متودها</button><div id="race-results" style="font-size:13px;line-height:2"></div><p>هر متود تنظیمات و هسته خودش را دارد. تست موازی هنوز پیاده نشده؛ امتیازی نمایش داده نمی‌شود تا واقعاً سنجیده شود.</p><div id="methods"></div>
+<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">
+<button data-sub="1" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب موری اروپا</button>
+<button data-sub="2" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب موری آمریکا</button>
+<button data-sub="3" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب موری آسیا</button>
+<button data-sub="4" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب موری اروپای محدود</button>
+<button data-sub="5" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب موری بقیه</button>
+<button data-sub="public" style="background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 10px;cursor:pointer;font-family:inherit">ساب عمومی VLESS</button>
+</div>
+<label style="display:block;margin-top:14px;color:var(--muted);font-size:12px">کانفیگ Xray (JSON)</label>
+<textarea id="xray-config" rows="4" style="width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder='{"outbounds":[...]}'></textarea>
+<button id="tor-bridges-fetch" style="margin-top:12px;background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 12px;cursor:pointer;font-family:inherit">گرفتن بریج عمومی Tor</button>
+<label style="display:block;margin-top:10px;color:var(--muted);font-size:12px">بریج‌های Tor</label>
+<textarea id="tor-bridges" rows="3" style="width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder="obfs4 ..."></textarea><details style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+<summary style="cursor:pointer;font-weight:700">درباره و لایسنس</summary>
+<div style="font-size:13px;color:var(--muted);line-height:2;margin-top:8px">
+Mwri VPN با لایسنس <b>AGPL-3.0</b> منتشر می‌شود.<br>
+سورس: <span dir="ltr">github.com/khode-mwri/mwri-vpn</span><br>
+هسته‌ها برنامه‌های جدا و دست‌نخورده‌اند و با لایسنس خودشان می‌آیند:<br>
+warp-plus: MIT (داخلش Psiphon Tunnel Core با GPL-3.0)<br>
+Aether: AGPL-3.0<br>
+Tor: BSD-3-Clause<br>
+Xray: MPL-2.0<br>
+نسخه و هش دقیق هر هسته در cores.lock.json داخل برنامه است.
+</div></details>
+</aside>
 </div>
 <script>
 const methods=[
-{id:'warp',name:'WARP',sub:'هسته warp-plus • آماده اتصال',ready:true},
-{id:'gool',name:'WARP-in-WARP',sub:'هنوز پیاده نشده',ready:false},
-{id:'psiphon',name:'Psiphon',sub:'موتور داخل Aether • هنوز پیاده نشده',ready:false},
-{id:'tor',name:'Tor',sub:'هنوز پیاده نشده',ready:false},
-{id:'xray',name:'Xray',sub:'هنوز پیاده نشده',ready:false}];
+{id:'warp',name:'WARP',sub:'هسته warp-plus',cmd:'connect_warp'},
+{id:'aether',name:'Aether',sub:'MASQUE / WireGuard / gool',cmd:'connect_aether'},
+{id:'psiphon',name:'Psiphon',sub:'موتور داخل Aether، تنظیمات جدا',cmd:'connect_psiphon'},
+{id:'tor',name:'Tor',sub:'پل obfs4 / snowflake',cmd:'connect_tor'},
+{id:'xray',name:'Xray',sub:'کانفیگ واردشده خودت',cmd:'connect_xray'}];
 const phaseText={idle:'قطع',optimizing:'در حال بهینه‌سازی',racing:'در حال تست موازی',connecting:'در حال اتصال…',connected:'متصل',degraded:'اتصال ناپایدار',failing_over:'در حال تعویض مسیر…',disconnecting:'در حال قطع…',error:'خطا'};
 let snapshot=null;
+const savedSettings=JSON.parse(localStorage.getItem('mwri-settings')||'{}');
+function settingsFor(id){return savedSettings[id]||{};}
+function saveSettings(id,obj){savedSettings[id]=obj;localStorage.setItem('mwri-settings',JSON.stringify(savedSettings));}
+const settingFields={
+ warp:[['gool','WARP-in-WARP (gool)','checkbox'],['ipv6','IPv6','checkbox'],['warp_plus_license','لایسنس WARP+','text']],
+ aether:[['mode','حالت: masque / masque-http2 / wireguard / gool / mim','text'],['fragment','Fragment','checkbox'],['exit_loc','کشور خروجی','text']],
+ psiphon:[['region','منطقه','text'],['mode','حالت: cdn / direct','text']],
+ tor:[['bridge_type','پل: none / obfs4 / snowflake / webtunnel','text'],['exit_country','کشور خروجی','text']],
+ xray:[]};
+function cleanSettings(id){
+  const raw={...settingsFor(id)};
+  if(id==='xray') raw.config_json=document.getElementById('xray-config').value;
+  if(id==='tor') raw.bridges=document.getElementById('tor-bridges').value.split(/\r?\n/).map(l=>l.trim()).filter(Boolean);
+  for(const k of Object.keys(raw)) if(raw[k]===''||raw[k]===null) delete raw[k];
+  return raw;
+}
 const $=id=>document.getElementById(id);
 function render(){
   const phase=snapshot?.phase||'idle';
   $('state').textContent='● '+(phaseText[phase]||phase);
   $('state').className='state'+(phase==='connected'?' on':phase==='error'?' err':'');
-  $('headline').textContent=phase==='connected'?'متصل با WARP':phase==='connecting'?'در حال اتصال…':'قطع است';
+  const activeName=(methods.find(m=>m.id===snapshot?.active_method)||{}).name||'';
+  $('headline').textContent=phase==='connected'?('متصل با '+activeName):phase==='connecting'?'در حال اتصال…':'قطع است';
+  $('test').style.display=phase==='connected'?'inline-block':'none';
   $('meta').innerHTML=snapshot?.local_proxy
     ? 'پروکسی محلی واقعی: <span dir="ltr">'+snapshot.local_proxy+'</span><br>شهر و IP خروجی هنوز سنجیده نشده‌اند.'
     : 'هنوز داده‌ای سنجیده نشده است.';
@@ -67,23 +111,133 @@ function render(){
   const btn=$('action');
   if(phase==='connected'||phase==='degraded'||phase==='failing_over'){btn.textContent='قطع اتصال';btn.disabled=false;btn.onclick=disconnect;}
   else if(phase==='connecting'||phase==='disconnecting'||phase==='optimizing'||phase==='racing'){btn.textContent=phaseText[phase];btn.disabled=true;}
-  else{btn.textContent='اتصال با WARP';btn.disabled=false;btn.onclick=connect;}
+  else{btn.textContent='اتصال با WARP';btn.disabled=false;btn.onclick=()=>connectMethod(methods[0]);}
   $('methods').innerHTML=methods.map(m=>{
     const active=snapshot?.active_method===m.id&&(phase==='connected'||phase==='connecting');
-    const status=active?(phase==='connected'?'فعال':'در حال اتصال'):m.ready?'آماده':'پیاده نشده';
-    return '<div class="method'+(active?' active':'')+'"><div class="row"><b>'+m.name+'</b><span class="status">'+status+'</span></div><small>'+m.sub+'</small></div>';
+    const status=active?(phase==='connected'?'فعال':'در حال اتصال'):'آماده';
+    const dis=(phase==='connected'||phase==='connecting'||phase==='disconnecting')?' disabled':'';
+    const fields=(settingFields[m.id]||[]).map(f=>{
+      const v=settingsFor(m.id)[f[0]];
+      return '<label style="display:block;font-size:12px;color:var(--muted);margin-top:8px">'+f[1]+'<input data-setting="'+m.id+':'+f[0]+'" type="'+f[2]+'" '+(f[2]==='checkbox'?(v?'checked':''):'value="'+(v??'')+'"')+' style="display:block;width:100%;margin-top:4px;background:var(--bg);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:6px"></label>';
+    }).join('');
+    return '<div class="method'+(active?' active':'')+'"><div class="row"><b>'+m.name+'</b><span class="status">'+status+'</span></div><small>'+m.sub+'</small>'
+      +'<button data-method="'+m.id+'"'+dis+' style="margin-top:8px;background:transparent;border:1px solid var(--line);color:var(--lime);border-radius:8px;padding:5px 12px;cursor:pointer;font-family:inherit">اتصال</button> '
+      +'<button data-optimize="'+m.id+'"'+dis+' style="margin-top:8px;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:5px 12px;cursor:pointer;font-family:inherit">بهینه‌سازی</button>'
+      +'<details style="margin-top:8px"><summary style="cursor:pointer;color:var(--muted);font-size:12px">تنظیمات اختصاصی '+m.name+'</summary>'+fields+'</details></div>';
   }).join('');
 }
 async function invoke(cmd,args){
   if(!window.__TAURI__?.core?.invoke) throw new Error('رابط Tauri در دسترس نیست؛ برنامه را از داخل اپ باز کنید.');
   return window.__TAURI__.core.invoke(cmd,args);
 }
-async function connect(){
+async function connectMethod(m){
   $('error').textContent='';
-  try{snapshot=await invoke('connect_warp',{settings:{}});}
+  const settings=cleanSettings(m.id);
+  try{snapshot=await invoke(m.cmd,{settings});}
   catch(e){$('error').textContent=String(e); try{snapshot=await invoke('get_state');}catch(_){}}
   render();
 }
+document.addEventListener('click',e=>{
+  const id=e.target?.dataset?.method;
+  if(id){const m=methods.find(x=>x.id===id); if(m) connectMethod(m);}
+  const opt=e.target?.dataset?.optimize;
+  if(opt) optimizeMethod(opt);
+});
+document.addEventListener('change',e=>{
+  const key=e.target?.dataset?.setting;
+  if(!key) return;
+  const [id,field]=key.split(':');
+  const obj={...settingsFor(id)};
+  obj[field]=e.target.type==='checkbox'?e.target.checked:e.target.value;
+  saveSettings(id,obj);
+});
+const candidates={
+ warp:[{gool:false},{gool:true}],
+ aether:[{mode:'masque'},{mode:'masque-http2'},{mode:'wireguard'},{mode:'gool'}],
+ psiphon:[{mode:'cdn'},{mode:'direct'},{}],
+ tor:[{bridge_type:'none'},{bridge_type:'snowflake'}],
+ xray:[{}]};
+async function optimizeMethod(id){
+  $('error').textContent=''; $('race-results').innerHTML='در حال بهینه‌سازی '+id+'…';
+  let best=null;
+  for(const cand of candidates[id]){
+    const settings={...cleanSettings(id),...cand};
+    try{
+      const ms=await invoke('test_method',{method:id,settings});
+      $('race-results').innerHTML+='<br>'+id+' '+JSON.stringify(cand)+': '+ms+' ms';
+      if(!best||ms<best.ms) best={ms,settings};
+    }catch(e){$('race-results').innerHTML+='<br>'+id+' '+JSON.stringify(cand)+': ناموفق ('+e+')';}
+  }
+  if(best){saveSettings(id,best.settings);$('race-results').innerHTML+='<br><b>بهترین تنظیم '+id+': '+best.ms+' ms — ذخیره شد</b>';}
+  else $('race-results').innerHTML+='<br>هیچ تنظیمی برای '+id+' جواب نداد.';
+  try{snapshot=await invoke('get_state');}catch(_){}
+  render();
+}
+function linkToXray(link){
+  const u=new URL(link); const q=u.searchParams;
+  const stream={network:q.get('type')||'tcp'};
+  const security=q.get('security')||'';
+  if(security==='tls'){stream.security='tls';stream.tlsSettings={serverName:q.get('sni')||u.hostname,fingerprint:q.get('fp')||'chrome'};}
+  else if(security==='reality'){stream.security='reality';stream.realitySettings={serverName:q.get('sni')||'',fingerprint:q.get('fp')||'chrome',publicKey:q.get('pbk')||'',shortId:q.get('sid')||''};}
+  if(stream.network==='ws') stream.wsSettings={path:q.get('path')||'/',headers:{Host:q.get('host')||u.hostname}};
+  if(stream.network==='grpc') stream.grpcSettings={serviceName:q.get('serviceName')||''};
+  const outbound=u.protocol==='trojan:'
+    ?{protocol:'trojan',settings:{servers:[{address:u.hostname,port:Number(u.port)||443,password:decodeURIComponent(u.username)}]},streamSettings:stream}
+    :{protocol:'vless',settings:{vnext:[{address:u.hostname,port:Number(u.port)||443,users:[{id:u.username,encryption:'none',flow:q.get('flow')||''}]}]},streamSettings:stream};
+  return {outbounds:[outbound]};
+}
+document.querySelectorAll('[data-sub]').forEach(b=>{
+  b.onclick=async()=>{
+    const n=b.dataset.sub; b.disabled=true;
+    try{
+      const url=n==='public'
+        ?'https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/refs/heads/main/BLACK_VLESS_RUS_mobile.txt'
+        :'https://raw.githubusercontent.com/khode-mwri/MWRI/main/output/sub'+n+'_sub.txt';
+      let text=await (await fetch(url)).text();
+      if(!text.includes('://')){try{text=atob(text.trim());}catch(_){}}
+      const line=text.split(/\r?\n/).find(l=>l.startsWith('vless://')||l.startsWith('trojan://'));
+      if(!line) throw new Error('کانفیگ قابل استفاده‌ای در ساب پیدا نشد');
+      $('xray-config').value=JSON.stringify(linkToXray(line),null,2);
+      $('error').textContent='';
+    }catch(e){$('error').textContent='ساب '+n+': '+e;}
+    b.disabled=false;
+  };
+});
+$('tor-bridges-fetch').onclick=async()=>{
+  try{
+    const url='https://raw.githubusercontent.com/igareck/vpn-configs-for-russia/main/TOR-BRIDGES/TOR_BRIDGES_TOP100.txt';
+    const text=await (await fetch(url)).text();
+    const lines=text.split(/\r?\n/).map(l=>l.trim()).filter(l=>l&&!l.startsWith('#')).slice(0,20);
+    $('tor-bridges').value=lines.join('\n');
+    const obj={...settingsFor('tor')};
+    obj.bridge_type=lines.some(l=>l.startsWith('obfs4'))?'obfs4':(lines.some(l=>l.startsWith('webtunnel'))?'webtunnel':obj.bridge_type);
+    saveSettings('tor',obj); render(); $('error').textContent='';
+  }catch(e){$('error').textContent='بریج Tor: '+e;}
+};
+$('race').onclick=async()=>{
+  $('error').textContent=''; $('race').disabled=true;
+  const results=[];
+  $('race-results').innerHTML='در حال تست موازی…';
+  for(const m of methods){
+    if(m.id==='xray'&&!$('xray-config').value.trim()){results.push({name:m.name,error:'کانفیگ ندارد'});continue;}
+    try{const ms=await invoke('test_method',{method:m.id,settings:cleanSettings(m.id)});results.push({name:m.name,ms});}
+    catch(e){results.push({name:m.name,error:String(e)});}
+    $('race-results').innerHTML=results.map(r=>r.name+': '+(r.ms!==undefined?r.ms+' ms':'ناموفق')).join('<br>');
+  }
+  const ranked=results.filter(r=>r.ms!==undefined).sort((a,b)=>a.ms-b.ms);
+  $('race-results').innerHTML='<b>رتبه‌بندی واقعی (کمترین تأخیر تونل):</b><br>'
+    +ranked.map((r,i)=>(i+1)+'. '+r.name+' — '+r.ms+' ms').join('<br>')
+    +(results.filter(r=>r.error).length?'<br>ناموفق: '+results.filter(r=>r.error).map(r=>r.name).join('، '):'');
+  $('race').disabled=false;
+  try{snapshot=await invoke('get_state');}catch(_){}
+  render();
+};
+$('test').onclick=async()=>{
+  $('test').disabled=true; $('latency').textContent='در حال تست…';
+  try{const ms=await invoke('test_active_connection'); $('latency').textContent=ms+' ms';}
+  catch(e){$('latency').textContent='ناموفق'; $('error').textContent=String(e);}
+  $('test').disabled=false;
+};
 async function disconnect(){
   $('error').textContent='';
   try{snapshot=await invoke('disconnect');}
