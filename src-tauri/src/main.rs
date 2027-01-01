@@ -45,14 +45,20 @@ struct MwriVpnCore {
 }
 
 impl MwriVpnCore {
-    fn new(journal_path: PathBuf) -> Self {
+    fn new(journal_path: PathBuf, resource_dir: Option<PathBuf>) -> Self {
         #[cfg(windows)]
         let backend = proxy::WindowsProxyBackend;
         #[cfg(not(windows))]
         let backend = UnsupportedProxyBackend;
         Self {
             state: AppState::new(),
-            warp: WarpPlusAdapter::new(None),
+            warp: WarpPlusAdapter::new(resource_dir.map(|dir| {
+                dir.join("cores").join("warp-plus").join(if cfg!(windows) {
+                    "warp-plus.exe"
+                } else {
+                    "warp-plus"
+                })
+            })),
             proxy: ProxyManager::new(backend, journal_path),
         }
     }
@@ -94,6 +100,8 @@ impl MwriVpnCore {
             self.proxy
                 .apply(operation_id, &endpoint.windows_proxy_server())
                 .map_err(|err| err.to_string())?;
+            self.state
+                .set_local_proxy(Some(endpoint.windows_proxy_server()));
             Ok(())
         })();
         match result {
@@ -102,6 +110,7 @@ impl MwriVpnCore {
                 .transition(AppPhase::Connected, None)
                 .map_err(|err| err.to_string()),
             Err(message) => {
+                self.state.set_local_proxy(None);
                 let _ = self.proxy.restore();
                 let _ = self.warp.stop();
                 let _ = self
@@ -282,7 +291,8 @@ fn main() {
                 .app_data_dir()
                 .map(|dir| dir.join("proxy-recovery-journal.json"))
                 .unwrap_or_else(|_| PathBuf::from("proxy-recovery-journal.json"));
-            let mut core = MwriVpnCore::new(journal_path);
+            let resource_dir = app.path().resource_dir().ok();
+            let mut core = MwriVpnCore::new(journal_path, resource_dir);
             if let Err(message) = core.recover_proxy_journal() {
                 let _ = core
                     .state
