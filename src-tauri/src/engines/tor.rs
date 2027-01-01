@@ -10,7 +10,7 @@ use std::path::PathBuf;
 
 /// Tor method settings: bridge type/lines and exit country are its own.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "snake_case", default)]
 pub struct TorSettings {
     pub bind_addr: SocketAddr,
     /// "none", "obfs4", "webtunnel" or "snowflake".
@@ -73,9 +73,13 @@ impl TorSettings {
                     ));
                 }
                 lines.push("UseBridges 1".into());
+                if self.bridge_type == "snowflake" && self.bridges.iter().all(|b| b.trim().is_empty()) {
+                    lines.push("Bridge snowflake 192.0.2.3:80 2B280B23E1107BB62ABFC40DDCC882463673A423 fingerprint=2B280B23E1107BB62ABFC40DDCC882463673A423 url=https://1098762253.rsc.cdn77.org/ fronts=www.phpmyadmin.net,cdn.zk.mk ice=stun:stun.l.google.com:19302,stun:stun.antisip.com:3478,stun:stun.bluesip.net:3478,stun:stun.dus.net:3478,stun:stun.epygi.com:3478,stun:stun.sonetel.com:3478,stun:stun.uls.co.za:3478,stun:stun.voipgate.com:3478,stun:stun.voys.nl:3478 utls-imitate=hellorandomizedalpn".into());
+                }
                 for bridge in &self.bridges {
                     let bridge = bridge.trim();
-                    if !bridge.is_empty() {
+                    // Only bridges of the selected transport type.
+                    if !bridge.is_empty() && bridge.split_whitespace().next() == Some(self.bridge_type.as_str()) {
                         lines.push(format!("Bridge {bridge}"));
                     }
                 }

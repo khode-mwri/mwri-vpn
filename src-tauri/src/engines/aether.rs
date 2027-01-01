@@ -11,7 +11,7 @@ use std::path::PathBuf;
 /// Aether method settings (MASQUE / WireGuard WARP, gool, mim).
 /// Dedicated to this method; nothing here is shared with other methods.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "snake_case", default)]
 pub struct AetherSettings {
     pub bind_addr: SocketAddr,
     /// "masque" (HTTP/3), "masque-http2", "wireguard", "gool",
@@ -75,7 +75,7 @@ impl AetherSettings {
 /// Aether's pt/ folder, driven through Aether's --psiphon-only mode; the
 /// method still has its own settings, process and port.
 #[derive(Clone, Debug, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "snake_case", default)]
 pub struct PsiphonSettings {
     pub bind_addr: SocketAddr,
     pub region: Option<String>,
