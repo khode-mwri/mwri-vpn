@@ -8,13 +8,21 @@ Stack: Rust + Tauri 2 + Svelte. Design brief: `docs/design-brief.md`.
 - Two-level testing: per-method optimizer finds that method's best settings;
   parallel test across methods (with optimized settings) picks the winner.
 - Real data only; unmeasured values are shown as untested, never fabricated.
-- Cores run as separate processes (warp-plus, Aether, Xray, Tor, Psiphon).
+- Cores run as separate processes (warp-plus, Aether, Xray, Tor). Psiphon is a separate method in the UI with its own settings, powered in v1 by the Psiphon client inside Aether.
 
 ## Layout
 - `src/` — frontend (Svelte; `index.html` is the design prototype)
 - `src-tauri/` — Rust core: engine manager, proxy control, watchdog, optimizer
 - `cores/` — bundled core binaries (Full setup) with licences
 - `docs/` — design brief and reference mockups
+
+## Implementation status
+Step 1 (معشوری): central state machine with operation IDs, engine adapter
+contract, transactional System Proxy journal with exact restore and manual
+change detection, process supervisor (Windows Job Object, kill on close),
+and the first real adapter (warp-plus) wired to Tauri commands
+`get_state`, `connect_warp`, `disconnect` with `mwri-vpn://state` events.
+Optimizer, race and watchdog are next. Not yet compile-verified on Windows.
 
 ## Roles
 - معشوری: architect, main implementation (Rust/Tauri UI)
