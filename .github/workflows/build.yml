@@ -1,0 +1,22 @@
+name: build-windows
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Build Tauri app (NSIS setup)
+        run: |
+          npm install -g @tauri-apps/cli@^2
+          tauri build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: nexus-setup
+          path: src-tauri/target/release/bundle/nsis/*.exe

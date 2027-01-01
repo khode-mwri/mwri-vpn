@@ -1,0 +1,4 @@
+target/
+node_modules/
+cores/*.exe
+cores/*.dll
