@@ -10,6 +10,9 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - name: Fetch pinned cores (hash-verified)
+        shell: pwsh
+        run: ./scripts/fetch-cores.ps1
       - uses: dtolnay/rust-toolchain@stable
       - uses: actions/setup-node@v4
         with:
