@@ -72,9 +72,22 @@ $licences = @(
     @{ file = 'tor-BSD-3-Clause.txt';     url = 'https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-3-Clause.txt' }
 )
 foreach ($lic in $licences) {
-    Invoke-WebRequest -Uri $lic.url -OutFile (Join-Path $licDir $lic.file)
+    $licPath = Join-Path $licDir $lic.file
+    $fetched = $false
+    $lastError = $null
+    for ($attempt = 1; $attempt -le 3 -and -not $fetched; $attempt++) {
+        try {
+            Invoke-WebRequest -Uri $lic.url -OutFile $licPath -UseBasicParsing -UserAgent 'mwri-vpn-ci'
+            $fetched = $true
+        } catch {
+            $lastError = $_
+            Write-Host "Licence fetch attempt $attempt/3 failed for $($lic.file) from $($lic.url): $($_.Exception.Message)"
+            if ($attempt -lt 3) { Start-Sleep -Seconds (2 * $attempt) }
+        }
+    }
+    if (-not $fetched) { throw "Failed to fetch licence $($lic.file) from $($lic.url) after 3 attempts: $($lastError.Exception.Message)" }
     if ((Get-Item (Join-Path $licDir $lic.file)).Length -lt 500) {
-        throw "Licence text $($lic.file) looks truncated"
+        throw "Licence text $($lic.file) from $($lic.url) looks truncated"
     }
 }
 
