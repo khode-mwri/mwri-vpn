@@ -46,7 +46,19 @@ aside h2{margin:0;font-size:19px}aside p{color:var(--muted);font-size:13px;margi
 </main>
 <aside><h2>متودها</h2><button id="race" class="opt" style="margin:8px 0;background:transparent;border:1px solid var(--lime);color:var(--lime);border-radius:8px;padding:7px 14px;cursor:pointer;font-family:inherit">تست موازی همه متودها</button><div id="race-results" style="font-size:13px;line-height:2"></div><p>هر متود تنظیمات و هسته خودش را دارد. تست موازی هنوز پیاده نشده؛ امتیازی نمایش داده نمی‌شود تا واقعاً سنجیده شود.</p><div id="methods"></div>
 <label style="display:block;margin-top:14px;color:var(--muted);font-size:12px">کانفیگ Xray (JSON)</label>
-<textarea id="xray-config" rows="4" style="width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder='{"outbounds":[...]}'></textarea></aside>
+<textarea id="xray-config" rows="4" style="width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:8px" placeholder='{"outbounds":[...]}'></textarea><details style="margin-top:18px;border-top:1px solid var(--line);padding-top:14px">
+<summary style="cursor:pointer;font-weight:700">درباره و لایسنس</summary>
+<div style="font-size:13px;color:var(--muted);line-height:2;margin-top:8px">
+Mwri VPN با لایسنس <b>AGPL-3.0</b> منتشر می‌شود.<br>
+سورس: <span dir="ltr">github.com/khode-mwri/mwri-vpn</span><br>
+هسته‌ها برنامه‌های جدا و دست‌نخورده‌اند و با لایسنس خودشان می‌آیند:<br>
+warp-plus: MIT (داخلش Psiphon Tunnel Core با GPL-3.0)<br>
+Aether: AGPL-3.0<br>
+Tor: BSD-3-Clause<br>
+Xray: MPL-2.0<br>
+نسخه و هش دقیق هر هسته در cores.lock.json داخل برنامه است.
+</div></details>
+</aside>
 </div>
 <script>
 const methods=[
