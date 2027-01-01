@@ -82,14 +82,19 @@ impl Drop for SupervisedProcess {
     }
 }
 
+/// `file_name` is the core's path relative to cores/, e.g. "warp-plus/warp-plus.exe".
 pub fn resolve_core_path(explicit: Option<PathBuf>, file_name: &str) -> Option<PathBuf> {
     if let Some(path) = explicit {
         return path.is_file().then_some(path);
     }
     if let Ok(dir) = std::env::var("MWRI_VPN_CORES_DIR") {
-        let candidate = PathBuf::from(dir).join(file_name);
-        if candidate.is_file() {
-            return Some(candidate);
+        for candidate in [
+            PathBuf::from(&dir).join(file_name),
+            PathBuf::from(&dir).join("cores").join(file_name),
+        ] {
+            if candidate.is_file() {
+                return Some(candidate);
+            }
         }
     }
     if let Ok(exe) = std::env::current_exe() {
