@@ -1,4 +1,4 @@
-# Nexus (codename)
+# Mwri VPN
 
 Windows anti-censorship client. Setup.exe, no Python required.
 Stack: Rust + Tauri 2 + Svelte. Design brief: `docs/design-brief.md`.

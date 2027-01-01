@@ -1,4 +1,4 @@
-# Nexus cores (آبودانی, 2027-01-01)
+# Mwri VPN cores (آبودانی, 2027-01-01)
 
 Rule: every core is a separate untouched binary; communication via process,
 SOCKS and logs only; nothing is linked as a library. Versions pinned, hashes

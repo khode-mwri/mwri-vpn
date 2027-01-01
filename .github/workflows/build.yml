@@ -18,5 +18,5 @@ jobs:
           tauri build
       - uses: actions/upload-artifact@v4
         with:
-          name: nexus-setup
+          name: mwri-vpn-setup
           path: src-tauri/target/release/bundle/nsis/*.exe

@@ -1,4 +1,4 @@
-# Nexus core architecture (معشوری, 2027-01-01)
+# Mwri VPN core architecture (معشوری, 2027-01-01)
 
 Modules: `app_state` central state machine, `engines` per-method adapters,
 `process_supervisor` safe external-core execution, `proxy` System Proxy,
