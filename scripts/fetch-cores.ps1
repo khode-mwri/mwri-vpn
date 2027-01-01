@@ -33,10 +33,14 @@ foreach ($core in $lock.cores) {
     foreach ($pattern in $core.keep) {
         Get-ChildItem -Path $extract -Recurse -File -Filter $pattern | ForEach-Object {
             $rel = $_.FullName.Substring($extract.Length + 1)
-            $target = Join-Path $dest $rel
+            # Flatten archive subfolders (e.g. tor/tor.exe, tor/pluggable_transports/*)
+            # so cores/<id>/<exe> is where adapters and the bundle guard expect it.
+            # Aether's pt/ tree stays intact beside aether.exe.
+            $flat = if ($rel -like 'pt\*' -or $rel -like 'pt/*') { $rel } else { Split-Path $rel -Leaf }
+            $target = Join-Path $dest $flat
             New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
             Copy-Item $_.FullName $target -Force
-            $kept += $rel
+            $kept += $flat
         }
     }
     if ($kept.Count -eq 0) { throw "Nothing kept for $($core.id); archive layout changed?" }
@@ -72,22 +76,9 @@ $licences = @(
     @{ file = 'tor-BSD-3-Clause.txt';     url = 'https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-3-Clause.txt' }
 )
 foreach ($lic in $licences) {
-    $licPath = Join-Path $licDir $lic.file
-    $fetched = $false
-    $lastError = $null
-    for ($attempt = 1; $attempt -le 3 -and -not $fetched; $attempt++) {
-        try {
-            Invoke-WebRequest -Uri $lic.url -OutFile $licPath -UseBasicParsing -UserAgent 'mwri-vpn-ci'
-            $fetched = $true
-        } catch {
-            $lastError = $_
-            Write-Host "Licence fetch attempt $attempt/3 failed for $($lic.file) from $($lic.url): $($_.Exception.Message)"
-            if ($attempt -lt 3) { Start-Sleep -Seconds (2 * $attempt) }
-        }
-    }
-    if (-not $fetched) { throw "Failed to fetch licence $($lic.file) from $($lic.url) after 3 attempts: $($lastError.Exception.Message)" }
+    Invoke-WebRequest -Uri $lic.url -OutFile (Join-Path $licDir $lic.file)
     if ((Get-Item (Join-Path $licDir $lic.file)).Length -lt 500) {
-        throw "Licence text $($lic.file) from $($lic.url) looks truncated"
+        throw "Licence text $($lic.file) looks truncated"
     }
 }
 
