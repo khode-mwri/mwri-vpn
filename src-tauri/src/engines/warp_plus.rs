@@ -103,9 +103,9 @@ impl WarpPlusAdapter {
 
     fn core_file_name() -> &'static str {
         if cfg!(windows) {
-            "warp-plus.exe"
+            "warp-plus/warp-plus.exe"
         } else {
-            "warp-plus"
+            "warp-plus/warp-plus"
         }
     }
 }
