@@ -27,3 +27,8 @@ Bundling:
 - Core update = manifest change + new build.
 
 Open: Psiphon config/Server Entries source; app's own licence model must be decided before public release (AGPL + GPL in the bundle).
+
+Decision (Mohammad, 2027-01-01): use the Psiphon client bundled inside Aether
+(`pt/`) instead of a separate Psiphon core, at least for v1. Psiphon stays a
+separate method with its own settings in the UI; only its engine is Aether.
+Revisit if it proves limiting.
