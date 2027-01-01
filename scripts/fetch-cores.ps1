@@ -69,7 +69,7 @@ $licences = @(
     @{ file = 'psiphon-GPL-3.0.txt';      url = 'https://raw.githubusercontent.com/Psiphon-Labs/psiphon-tunnel-core/master/LICENSE' },
     @{ file = 'aether-AGPL-3.0.txt';      url = 'https://raw.githubusercontent.com/CluvexStudio/Aether/v2.5.0/LICENSE' },
     @{ file = 'xray-MPL-2.0.txt';         url = 'https://raw.githubusercontent.com/XTLS/Xray-core/v26.12.31/LICENSE' },
-    @{ file = 'tor-BSD-3-Clause.txt';     url = 'https://gitlab.torproject.org/tpo/core/tor/-/raw/main/LICENSE' }
+    @{ file = 'tor-BSD-3-Clause.txt';     url = 'https://raw.githubusercontent.com/spdx/license-list-data/main/text/BSD-3-Clause.txt' }
 )
 foreach ($lic in $licences) {
     Invoke-WebRequest -Uri $lic.url -OutFile (Join-Path $licDir $lic.file)
