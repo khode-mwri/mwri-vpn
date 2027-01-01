@@ -1,0 +1,62 @@
+# Downloads the pinned cores from cores.lock.json into cores/<id>/ and
+# verifies SHA256 for every archive. Any mismatch fails the build.
+# Run from the repo root on Windows (CI):  pwsh ./scripts/fetch-cores.ps1
+$ErrorActionPreference = 'Stop'
+$root = Split-Path -Parent $PSScriptRoot
+$lock = Get-Content (Join-Path $root 'cores.lock.json') -Raw | ConvertFrom-Json
+$coresDir = Join-Path $root 'cores'
+$tmp = Join-Path ([System.IO.Path]::GetTempPath()) ("mwri-cores-" + [guid]::NewGuid())
+New-Item -ItemType Directory -Force $tmp | Out-Null
+$installed = @()
+
+foreach ($core in $lock.cores) {
+    $fileName = Split-Path $core.url -Leaf
+    $archive = Join-Path $tmp $fileName
+    Write-Host "== $($core.id) $($core.version): $fileName"
+    Invoke-WebRequest -Uri $core.url -OutFile $archive -UseBasicParsing
+    $hash = (Get-FileHash $archive -Algorithm SHA256).Hash.ToLower()
+    if ($hash -ne $core.sha256.ToLower()) {
+        throw "SHA256 mismatch for $($core.id): got $hash, lock says $($core.sha256)"
+    }
+    $extract = Join-Path $tmp $core.id
+    New-Item -ItemType Directory -Force $extract | Out-Null
+    if ($fileName.EndsWith('.tar.gz')) {
+        tar -xzf $archive -C $extract
+        if ($LASTEXITCODE -ne 0) { throw "tar failed for $($core.id)" }
+    } else {
+        Expand-Archive -Path $archive -DestinationPath $extract -Force
+    }
+    $dest = Join-Path $coresDir $core.id
+    if (Test-Path $dest) { Remove-Item $dest -Recurse -Force }
+    New-Item -ItemType Directory -Force $dest | Out-Null
+    $kept = @()
+    foreach ($pattern in $core.keep) {
+        Get-ChildItem -Path $extract -Recurse -File -Filter $pattern | ForEach-Object {
+            $rel = $_.FullName.Substring($extract.Length + 1)
+            $target = Join-Path $dest $rel
+            New-Item -ItemType Directory -Force (Split-Path $target) | Out-Null
+            Copy-Item $_.FullName $target -Force
+            $kept += $rel
+        }
+    }
+    if ($kept.Count -eq 0) { throw "Nothing kept for $($core.id); archive layout changed?" }
+    # Record Aether's pt/ contents so the bundled Psiphon client and Tor
+    # transports are known exactly and never duplicated by another core.
+    $pt = Join-Path $dest 'pt'
+    if (Test-Path $pt) {
+        Get-ChildItem -Path $pt -Recurse -File |
+            ForEach-Object { "$($_.FullName.Substring($dest.Length + 1))  $($_.Length) bytes" } |
+            Set-Content (Join-Path $dest 'PT-CONTENTS.txt')
+    }
+    $installed += [ordered]@{
+        id = $core.id; version = $core.version; sha256 = $hash
+        license = $core.license; source = $core.source; files = $kept
+    }
+    Write-Host "   ok, $($kept.Count) file(s) kept"
+}
+
+$installed | ConvertTo-Json -Depth 5 |
+    Set-Content (Join-Path $coresDir 'CORES-INSTALLED.json')
+Copy-Item (Join-Path $root 'cores.lock.json') (Join-Path $coresDir 'cores.lock.json') -Force
+Remove-Item $tmp -Recurse -Force
+Write-Host "All cores fetched and hash-verified."
