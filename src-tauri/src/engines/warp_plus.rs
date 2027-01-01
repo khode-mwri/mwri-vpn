@@ -12,7 +12,7 @@ use std::time::Duration;
 /// Dedicated WARP method settings. The licence is a secret: it is never
 /// serialized back to the UI and must never be written to logs.
 #[derive(Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "snake_case", default)]
 pub struct WarpSettings {
     pub bind_addr: SocketAddr,
     /// `None` means warp-plus picks a random endpoint.

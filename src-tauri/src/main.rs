@@ -103,6 +103,8 @@ impl MwriVpnCore {
             if !self.state.is_current_operation(operation_id) {
                 return Err("operation superseded".into());
             }
+            // Real data probe through the tunnel before claiming Connected.
+            probe_socks(&endpoint.windows_proxy_server())?;
             self.proxy
                 .apply(operation_id, &endpoint.windows_proxy_server())
                 .map_err(|err| err.to_string())?;
@@ -435,7 +437,9 @@ fn probe_socks(proxy: &str) -> Result<u128, String> {
     use std::io::{Read, Write};
     use std::net::TcpStream;
     let started = Instant::now();
-    let mut stream = TcpStream::connect(proxy).map_err(|err| err.to_string())?;
+    // windows_proxy_server() yields "socks=127.0.0.1:8086"; TcpStream needs host:port.
+    let addr = proxy.rsplit('=').next().unwrap_or(proxy).trim();
+    let mut stream = TcpStream::connect(addr).map_err(|err| err.to_string())?;
     stream.set_read_timeout(Some(Duration::from_secs(10))).ok();
     stream.set_write_timeout(Some(Duration::from_secs(10))).ok();
     stream.write_all(&[0x05, 0x01, 0x00]).map_err(|err| err.to_string())?;
@@ -465,9 +469,6 @@ fn main() {
                 .map(|dir| dir.join("proxy-recovery-journal.json"))
                 .unwrap_or_else(|_| PathBuf::from("proxy-recovery-journal.json"));
             let resource_dir = app.path().resource_dir().ok();
-            if let Ok(dir) = app.path().app_data_dir() {
-                std::env::set_var("MWRI_VPN_LOG_DIR", dir.join("logs"));
-            }
             let mut core = MwriVpnCore::new(journal_path, resource_dir);
             if let Err(message) = core.recover_proxy_journal() {
                 let _ = core
@@ -480,6 +481,16 @@ fn main() {
                 cancel_connect: AtomicBool::new(false),
             }));
             Ok(())
+        })
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event {
+                if let Some(shared) = window.try_state::<Arc<SharedCore>>() {
+                    if let Ok(mut core) = shared.core.lock() {
+                        let _ = core.proxy.restore();
+                        let _ = core.stop_active();
+                    }
+                }
+            }
         })
         .invoke_handler(tauri::generate_handler![get_state, connect_warp, connect_aether, connect_psiphon, connect_tor, connect_xray, disconnect, resolve_proxy_journal, test_active_connection, test_method])
         .run(tauri::generate_context!())

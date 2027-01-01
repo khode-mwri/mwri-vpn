@@ -11,7 +11,7 @@ use std::path::PathBuf;
 /// Xray method settings: an imported config plus its local SOCKS bind.
 /// The config may contain credentials, so it is never serialized back.
 #[derive(Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase", default)]
+#[serde(rename_all = "snake_case", default)]
 pub struct XraySettings {
     pub bind_addr: SocketAddr,
     #[serde(skip_serializing)]
