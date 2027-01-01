@@ -22,7 +22,10 @@ contract, transactional System Proxy journal with exact restore and manual
 change detection, process supervisor (Windows Job Object, kill on close),
 and the first real adapter (warp-plus) wired to Tauri commands
 `get_state`, `connect_warp`, `disconnect`, `resolve_proxy_journal` with `mwri-vpn://state` events.
-Optimizer, race and watchdog are next. Not yet compile-verified on Windows.
+The UI is wired to the real backend: the connect button runs the warp-plus
+adapter, state comes from core events, and unmeasured values are shown as
+unmeasured (no demo data). Cores are bundled recursively from `cores/` so the
+installed app actually contains them. Optimizer, race and watchdog are next.
 
 ## Roles
 - معشوری: architect, main implementation (Rust/Tauri UI)

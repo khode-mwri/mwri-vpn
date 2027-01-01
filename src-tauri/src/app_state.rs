@@ -43,6 +43,7 @@ pub struct StateSnapshot {
     pub phase: AppPhase,
     pub operation_id: u64,
     pub active_method: Option<String>,
+    pub local_proxy: Option<String>,
     pub message: Option<String>,
     pub updated_at_unix_ms: u64,
 }
@@ -81,6 +82,7 @@ impl AppState {
                 phase: AppPhase::Idle,
                 operation_id: 0,
                 active_method: None,
+                local_proxy: None,
                 message: None,
                 updated_at_unix_ms: now_unix_ms(),
             },
@@ -115,6 +117,12 @@ impl AppState {
         self.transition_inner(phase, active_method, message, false)
     }
 
+    pub fn set_local_proxy(&mut self, local_proxy: Option<String>) {
+        self.snapshot.local_proxy = local_proxy;
+        self.snapshot.version += 1;
+        self.snapshot.updated_at_unix_ms = now_unix_ms();
+    }
+
     pub fn is_current_operation(&self, operation_id: u64) -> bool {
         self.snapshot.operation_id == operation_id
     }
@@ -137,6 +145,9 @@ impl AppState {
             self.next_operation_id += 1;
         }
         self.snapshot.phase = phase;
+        if phase == AppPhase::Idle {
+            self.snapshot.local_proxy = None;
+        }
         self.snapshot.active_method = if phase == AppPhase::Idle {
             None
         } else {

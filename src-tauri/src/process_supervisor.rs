@@ -84,7 +84,9 @@ impl Drop for SupervisedProcess {
 
 pub fn resolve_core_path(explicit: Option<PathBuf>, file_name: &str) -> Option<PathBuf> {
     if let Some(path) = explicit {
-        return path.is_file().then_some(path);
+        if path.is_file() {
+            return Some(path);
+        }
     }
     if let Ok(dir) = std::env::var("MWRI_VPN_CORES_DIR") {
         let candidate = PathBuf::from(dir).join(file_name);
@@ -95,8 +97,10 @@ pub fn resolve_core_path(explicit: Option<PathBuf>, file_name: &str) -> Option<P
     if let Ok(exe) = std::env::current_exe() {
         if let Some(dir) = exe.parent() {
             for candidate in [
+                dir.join("cores").join("warp-plus").join(file_name),
                 dir.join("cores").join(file_name),
                 dir.join(file_name),
+                dir.join("../cores").join("warp-plus").join(file_name),
                 dir.join("../cores").join(file_name),
             ] {
                 if candidate.is_file() {

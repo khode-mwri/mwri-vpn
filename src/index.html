@@ -8,56 +8,98 @@
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Vazirmatn,"Segoe UI",Tahoma,sans-serif}
 .top{height:56px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:18px;padding:0 20px}
 .logo{font-weight:900;letter-spacing:3px}.logo i{color:var(--lime);font-style:normal}
-.search{margin-inline-start:auto;border:1px solid var(--line);border-radius:10px;padding:8px 14px;color:var(--muted);min-width:280px;font-size:13px}
 .layout{display:flex;min-height:calc(100vh - 56px)}
-.rail{width:64px;border-inline-end:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:10px}
-.rail button{width:42px;height:42px;border-radius:12px;border:0;background:transparent;color:var(--muted);font-size:18px;cursor:pointer}
-.rail button.on{background:var(--panel2);color:var(--lime)}
 main{flex:1;padding:34px 40px;position:relative}
-.glow{position:absolute;inset:0;background:radial-gradient(600px 320px at 65% 22%,rgba(198,242,78,.13),transparent 70%);pointer-events:none}
-.state{color:var(--lime);letter-spacing:3px;font-size:12px;font-weight:700}
-h1{font-size:76px;margin:8px 0 4px;font-weight:800}
-.meta{color:var(--muted);font-size:14px}
-.chart{margin:34px 0 8px;border-bottom:1px solid var(--line);padding-bottom:10px}
-.stats{display:flex;gap:44px;margin:18px 0 26px}.stats b{font-size:24px}.stats span{display:block;color:var(--muted);font-size:11px;letter-spacing:2px}
-.disconnect{background:var(--lime);color:#141a05;border:0;border-radius:999px;padding:15px 46px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit}
+.state{color:var(--muted);letter-spacing:2px;font-size:13px;font-weight:700}
+.state.on{color:var(--lime)}.state.err{color:var(--red)}
+h1{font-size:64px;margin:8px 0 4px;font-weight:800}
+.meta{color:var(--muted);font-size:14px;line-height:1.9}
+.stats{display:flex;gap:44px;margin:26px 0}.stats b{font-size:22px}.stats span{display:block;color:var(--muted);font-size:11px;letter-spacing:2px;margin-top:4px}
+.action{background:var(--lime);color:#141a05;border:0;border-radius:999px;padding:15px 46px;font-size:16px;font-weight:800;cursor:pointer;font-family:inherit}
+.action:disabled{opacity:.45;cursor:wait}
+.error{color:var(--red);margin-top:18px;font-size:14px;white-space:pre-wrap}
 aside{width:360px;border-inline-start:1px solid var(--line);padding:26px 22px}
-aside h2{margin:0;font-size:19px}aside p{color:var(--muted);font-size:13px;margin:5px 0 18px}
+aside h2{margin:0;font-size:19px}aside p{color:var(--muted);font-size:13px;margin:5px 0 18px;line-height:1.8}
 .method{border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:11px;background:var(--panel)}
-.method.win{border-color:var(--lime);background:linear-gradient(180deg,rgba(198,242,78,.10),transparent)}
+.method.active{border-color:var(--lime)}
 .method .row{display:flex;justify-content:space-between;align-items:baseline}
-.method b{font-size:15px}.method .score{font-size:21px;font-weight:800}
-.method small{color:var(--muted);display:block;margin:2px 0 10px}
-.bar{height:5px;border-radius:99px;background:var(--line);overflow:hidden}.bar i{display:block;height:100%;background:#d7dcd4;border-radius:99px}
-.win .bar i{background:var(--lime)}
-.badge{background:var(--lime);color:#141a05;border-radius:6px;padding:1px 7px;font-size:10px;font-weight:900;letter-spacing:1px}
-.fail{color:var(--red);font-size:13px}
-.opt{margin-top:6px;background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:8px;padding:5px 10px;font-size:11px;cursor:pointer;font-family:inherit}
-.opt:hover{color:var(--lime);border-color:var(--lime)}
+.method b{font-size:15px}.method .status{font-size:12px;color:var(--muted)}
+.method.active .status{color:var(--lime)}
+.method small{color:var(--muted);display:block;margin:4px 0 0;line-height:1.7}
 </style>
 </head>
 <body>
-<header class="top"><div class="logo">MWRI VPN<i>.</i></div><div>خانه ▾</div><div class="search">جست‌وجوی متود یا مکان…</div></header>
+<header class="top"><div class="logo">MWRI VPN<i>.</i></div><div>خانه</div></header>
 <div class="layout">
-<nav class="rail"><button class="on">⌂</button><button>◎</button><button>⚡</button><button>🛡</button><button style="margin-top:auto">⚙</button></nav>
-<main><div class="glow"></div>
-<div class="state">● متصل</div><h1>فرانکفورت</h1>
-<div class="meta">آلمان • <span dir="ltr">185.44.72.18</span> • WireGuard • منبع IP: تست داخل تونل، ۴۰ ثانیه پیش</div>
-<div class="chart"><svg viewBox="0 0 720 150" width="100%"><path d="M0 95 L60 82 L120 92 L180 70 L240 88 L300 66 L360 84 L420 72 L480 90 L540 68 L600 80 L660 62 L720 74" fill="none" stroke="#c6f24e" stroke-width="2.5"/></svg></div>
-<div class="stats"><div><b dir="ltr">48 ms</b><span>تأخیر</span></div><div><b dir="ltr">84 Mbps</b><span>دانلود</span></div><div><b dir="ltr">12:40</b><span>مدت نشست</span></div></div>
-<button class="disconnect">قطع اتصال</button>
+<main>
+<div class="state" id="state">در حال خواندن وضعیت واقعی…</div>
+<h1 id="headline">—</h1>
+<div class="meta" id="meta">هنوز داده‌ای سنجیده نشده است.</div>
+<div class="stats">
+<div><b id="latency">سنجیده نشده</b><span>تأخیر</span></div>
+<div><b id="speed">سنجیده نشده</b><span>سرعت</span></div>
+<div><b id="exit">سنجیده نشده</b><span>خروجی</span></div>
+</div>
+<button class="action" id="action" disabled>در حال بارگذاری…</button>
+<div class="error" id="error"></div>
 </main>
-<aside><h2>تست موازی</h2><p>بهترین مسیر خودکار انتخاب می‌شود.</p><div id="methods"></div></aside>
+<aside><h2>متودها</h2><p>تست موازی هنوز پیاده نشده؛ امتیازی نمایش داده نمی‌شود تا واقعاً سنجیده شود.</p><div id="methods"></div></aside>
 </div>
 <script>
 const methods=[
-{name:'WARP',sub:'Cloudflare • سریع‌ترین',score:92,win:true},
-{name:'WARP-in-WARP',sub:'دو مرحله‌ای • خصوصی‌تر',score:81},
-{name:'Psiphon',sub:'عبور از فیلترینگ • متعادل',score:76},
-{name:'Tor',sub:'ناشناس • کندترین',score:64},
-{name:'Xray',sub:'VLESS • Reality',score:null}];
-document.getElementById('methods').innerHTML=methods.map(m=>
-`<div class="method${m.win?' win':''}"><div class="row"><b>${m.name}</b>${m.win?'<span class="badge">بهترین</span>':''}<span class="score">${m.score??'<span class="fail">ناموفق</span>'}</span></div><small>${m.sub}</small><div class="bar"><i style="width:${m.score??4}%"></i></div><button class="opt">بهینه‌سازی تنظیمات این متود</button></div>`).join('');
+{id:'warp',name:'WARP',sub:'هسته warp-plus • آماده اتصال',ready:true},
+{id:'gool',name:'WARP-in-WARP',sub:'هنوز پیاده نشده',ready:false},
+{id:'psiphon',name:'Psiphon',sub:'موتور داخل Aether • هنوز پیاده نشده',ready:false},
+{id:'tor',name:'Tor',sub:'هنوز پیاده نشده',ready:false},
+{id:'xray',name:'Xray',sub:'هنوز پیاده نشده',ready:false}];
+const phaseText={idle:'قطع',optimizing:'در حال بهینه‌سازی',racing:'در حال تست موازی',connecting:'در حال اتصال…',connected:'متصل',degraded:'اتصال ناپایدار',failing_over:'در حال تعویض مسیر…',disconnecting:'در حال قطع…',error:'خطا'};
+let snapshot=null;
+const $=id=>document.getElementById(id);
+function render(){
+  const phase=snapshot?.phase||'idle';
+  $('state').textContent='● '+(phaseText[phase]||phase);
+  $('state').className='state'+(phase==='connected'?' on':phase==='error'?' err':'');
+  $('headline').textContent=phase==='connected'?'متصل با WARP':phase==='connecting'?'در حال اتصال…':'قطع است';
+  $('meta').innerHTML=snapshot?.local_proxy
+    ? 'پروکسی محلی واقعی: <span dir="ltr">'+snapshot.local_proxy+'</span><br>شهر و IP خروجی هنوز سنجیده نشده‌اند.'
+    : 'هنوز داده‌ای سنجیده نشده است.';
+  $('error').textContent=snapshot?.message||'';
+  const btn=$('action');
+  if(phase==='connected'||phase==='degraded'||phase==='failing_over'){btn.textContent='قطع اتصال';btn.disabled=false;btn.onclick=disconnect;}
+  else if(phase==='connecting'||phase==='disconnecting'||phase==='optimizing'||phase==='racing'){btn.textContent=phaseText[phase];btn.disabled=true;}
+  else{btn.textContent='اتصال با WARP';btn.disabled=false;btn.onclick=connect;}
+  $('methods').innerHTML=methods.map(m=>{
+    const active=snapshot?.active_method===m.id&&(phase==='connected'||phase==='connecting');
+    const status=active?(phase==='connected'?'فعال':'در حال اتصال'):m.ready?'آماده':'پیاده نشده';
+    return '<div class="method'+(active?' active':'')+'"><div class="row"><b>'+m.name+'</b><span class="status">'+status+'</span></div><small>'+m.sub+'</small></div>';
+  }).join('');
+}
+async function invoke(cmd,args){
+  if(!window.__TAURI__?.core?.invoke) throw new Error('رابط Tauri در دسترس نیست؛ برنامه را از داخل اپ باز کنید.');
+  return window.__TAURI__.core.invoke(cmd,args);
+}
+async function connect(){
+  $('error').textContent='';
+  try{snapshot=await invoke('connect_warp',{settings:{}});}
+  catch(e){$('error').textContent=String(e); try{snapshot=await invoke('get_state');}catch(_){}}
+  render();
+}
+async function disconnect(){
+  $('error').textContent='';
+  try{snapshot=await invoke('disconnect');}
+  catch(e){$('error').textContent=String(e); try{snapshot=await invoke('get_state');}catch(_){}}
+  render();
+}
+(async()=>{
+  render();
+  try{
+    snapshot=await invoke('get_state');
+    if(window.__TAURI__?.event?.listen){
+      await window.__TAURI__.event.listen('mwri-vpn://state',event=>{snapshot=event.payload;render();});
+    }
+  }catch(e){$('error').textContent=String(e);}
+  render();
+})();
 </script>
 </body>
 </html>
