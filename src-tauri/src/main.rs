@@ -465,6 +465,9 @@ fn main() {
                 .map(|dir| dir.join("proxy-recovery-journal.json"))
                 .unwrap_or_else(|_| PathBuf::from("proxy-recovery-journal.json"));
             let resource_dir = app.path().resource_dir().ok();
+            if let Ok(dir) = app.path().app_data_dir() {
+                std::env::set_var("MWRI_VPN_LOG_DIR", dir.join("logs"));
+            }
             let mut core = MwriVpnCore::new(journal_path, resource_dir);
             if let Err(message) = core.recover_proxy_journal() {
                 let _ = core
