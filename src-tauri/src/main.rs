@@ -6,7 +6,10 @@ mod process_supervisor;
 mod proxy;
 
 use app_state::{AppPhase, AppState, StateSnapshot};
+use engines::aether::{AetherAdapter, AetherSettings, PsiphonAdapter, PsiphonSettings};
+use engines::tor::{TorAdapter, TorSettings};
 use engines::warp_plus::{WarpPlusAdapter, WarpSettings};
+use engines::xray::{XrayAdapter, XraySettings};
 use engines::{EngineAdapter, HealthStatus};
 use proxy::ProxyManager;
 use std::path::PathBuf;
@@ -41,6 +44,11 @@ impl proxy::ProxyBackend for UnsupportedProxyBackend {
 struct MwriVpnCore {
     state: AppState,
     warp: WarpPlusAdapter,
+    aether: AetherAdapter,
+    psiphon: PsiphonAdapter,
+    tor: TorAdapter,
+    xray: XrayAdapter,
+    active_method: Option<&'static str>,
     proxy: PlatformProxyManager,
 }
 
@@ -53,6 +61,11 @@ impl MwriVpnCore {
         Self {
             state: AppState::new(),
             warp: WarpPlusAdapter::new(None),
+            aether: AetherAdapter::new(None),
+            psiphon: PsiphonAdapter::new(None),
+            tor: TorAdapter::new(None),
+            xray: XrayAdapter::new(None),
+            active_method: None,
             proxy: ProxyManager::new(backend, journal_path),
         }
     }
@@ -64,7 +77,7 @@ impl MwriVpnCore {
         Ok(())
     }
 
-    fn begin_connect_warp(&mut self) -> Result<StateSnapshot, String> {
+    fn begin_connect(&mut self, method: &'static str) -> Result<StateSnapshot, String> {
         if self.proxy.has_journal() {
             return Err(
                 "a previous system-proxy journal is unresolved; resolve it before connecting"
@@ -72,21 +85,20 @@ impl MwriVpnCore {
             );
         }
         self.state
-            .begin_operation(AppPhase::Connecting, Some("warp".into()))
+            .begin_operation(AppPhase::Connecting, Some(method.into()))
             .map_err(|err| err.to_string())
     }
 
-    fn execute_connect_warp(
+    fn execute_connect(
         &mut self,
         operation_id: u64,
-        settings: WarpSettings,
+        method: &'static str,
+        start: impl FnOnce(&mut Self) -> Result<engines::LocalProxyEndpoint, String>,
         cancel: &AtomicBool,
     ) -> Result<StateSnapshot, String> {
         let result = (|| -> Result<(), String> {
-            let endpoint = self
-                .warp
-                .start(&settings)
-                .map_err(|err| err.to_string())?;
+            let endpoint = start(self)?;
+            self.active_method = Some(method);
             self.wait_until_ready(Duration::from_secs(25), cancel)?;
             if !self.state.is_current_operation(operation_id) {
                 return Err("operation superseded".into());
@@ -103,7 +115,7 @@ impl MwriVpnCore {
                 .map_err(|err| err.to_string()),
             Err(message) => {
                 let _ = self.proxy.restore();
-                let _ = self.warp.stop();
+                let _ = self.stop_active();
                 let _ = self
                     .state
                     .transition(AppPhase::Error, Some(message.clone()));
@@ -122,22 +134,45 @@ impl MwriVpnCore {
             if cancel.load(Ordering::SeqCst) {
                 return Err("connection cancelled".into());
             }
-            let health = self.warp.health();
+            let health = self.active_health();
             match health.status {
                 HealthStatus::Ready => return Ok(()),
                 HealthStatus::Unhealthy => {
                     return Err(health
                         .detail
-                        .unwrap_or_else(|| "warp-plus became unhealthy".into()));
+                        .unwrap_or_else(|| "engine became unhealthy".into()));
                 }
-                HealthStatus::Stopped => return Err("warp-plus stopped during startup".into()),
+                HealthStatus::Stopped => return Err("engine stopped during startup".into()),
                 HealthStatus::Starting => {}
             }
             if Instant::now() >= deadline {
-                return Err("warp-plus did not open its local SOCKS port in time".into());
+                return Err("engine did not open its local SOCKS port in time".into());
             }
             std::thread::sleep(Duration::from_millis(200));
         }
+    }
+
+
+    fn active_health(&mut self) -> engines::EngineHealth {
+        match self.active_method {
+            Some("aether") => self.aether.health(),
+            Some("psiphon") => self.psiphon.health(),
+            Some("tor") => self.tor.health(),
+            Some("xray") => self.xray.health(),
+            _ => self.warp.health(),
+        }
+    }
+
+    fn stop_active(&mut self) -> Result<(), String> {
+        let result = match self.active_method {
+            Some("aether") => self.aether.stop(),
+            Some("psiphon") => self.psiphon.stop(),
+            Some("tor") => self.tor.stop(),
+            Some("xray") => self.xray.stop(),
+            _ => self.warp.stop(),
+        };
+        self.active_method = None;
+        result.map_err(|err| err.to_string())
     }
 
     fn resolve_proxy_journal(&mut self, force_restore: bool) -> Result<StateSnapshot, String> {
@@ -165,7 +200,7 @@ impl MwriVpnCore {
             .transition(AppPhase::Disconnecting, None)
             .map_err(|err| err.to_string())?;
         let proxy_result = self.proxy.restore();
-        let engine_result = self.warp.stop();
+        let engine_result = self.stop_active();
         if let Err(err) = proxy_result {
             let message = err.to_string();
             let _ = self
@@ -214,7 +249,7 @@ async fn connect_warp(
             .core
             .lock()
             .map_err(|_| "core lock poisoned".to_string())?;
-        let operation = core.begin_connect_warp()?;
+        let operation = core.begin_connect("warp")?;
         emit_state(&app, &operation);
         operation
     };
@@ -225,13 +260,54 @@ async fn connect_warp(
             .core
             .lock()
             .map_err(|_| "core lock poisoned".to_string())?;
-        let result = core.execute_connect_warp(operation_id, settings, &shared.cancel_connect);
+        let result = core.execute_connect(operation_id, "warp", move |c| c.warp.start(&settings).map_err(|e| e.to_string()), &shared.cancel_connect);
         emit_state(&app_for_task, &core.state.snapshot());
         result
     })
     .await
     .map_err(|err| err.to_string())?
 }
+
+
+macro_rules! connect_command {
+    ($name:ident, $method:literal, $settings:ty, $field:ident) => {
+        #[tauri::command]
+        async fn $name(
+            app: tauri::AppHandle,
+            core: State<'_, Arc<SharedCore>>,
+            settings: $settings,
+        ) -> Result<StateSnapshot, String> {
+            let shared = core.inner().clone();
+            shared.cancel_connect.store(false, Ordering::SeqCst);
+            let operation = {
+                let mut core = shared.core.lock().map_err(|_| "core lock poisoned".to_string())?;
+                let operation = core.begin_connect($method)?;
+                emit_state(&app, &operation);
+                operation
+            };
+            let operation_id = operation.operation_id;
+            let app_for_task = app.clone();
+            tauri::async_runtime::spawn_blocking(move || {
+                let mut core = shared.core.lock().map_err(|_| "core lock poisoned".to_string())?;
+                let result = core.execute_connect(
+                    operation_id,
+                    $method,
+                    move |c| c.$field.start(&settings).map_err(|e| e.to_string()),
+                    &shared.cancel_connect,
+                );
+                emit_state(&app_for_task, &core.state.snapshot());
+                result
+            })
+            .await
+            .map_err(|err| err.to_string())?
+        }
+    };
+}
+
+connect_command!(connect_aether, "aether", AetherSettings, aether);
+connect_command!(connect_psiphon, "psiphon", PsiphonSettings, psiphon);
+connect_command!(connect_tor, "tor", TorSettings, tor);
+connect_command!(connect_xray, "xray", XraySettings, xray);
 
 #[tauri::command]
 async fn disconnect(
@@ -295,7 +371,7 @@ fn main() {
             }));
             Ok(())
         })
-        .invoke_handler(tauri::generate_handler![get_state, connect_warp, disconnect, resolve_proxy_journal])
+        .invoke_handler(tauri::generate_handler![get_state, connect_warp, connect_aether, connect_psiphon, connect_tor, connect_xray, disconnect, resolve_proxy_journal])
         .run(tauri::generate_context!())
         .expect("error while running Mwri VPN");
 }
