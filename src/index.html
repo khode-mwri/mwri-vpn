@@ -43,6 +43,7 @@ aside h2{margin:0;font-size:19px}aside p{color:var(--muted);font-size:13px;margi
 <button class="action" id="action" disabled>در حال بارگذاری…</button>
 <button class="action" id="test" style="display:none;margin-inline-start:10px;background:transparent;color:var(--lime);border:1px solid var(--lime)">تست واقعی تونل</button>
 <div class="error" id="error"></div>
+<button class="action" id="resolve-journal" style="display:none;margin-top:14px;background:transparent;color:var(--red);border:1px solid var(--red)">بازیابی پروکسی سیستم</button>
 </main>
 <aside><h2>متودها</h2><button id="race" class="opt" style="margin:8px 0;background:transparent;border:1px solid var(--lime);color:var(--lime);border-radius:8px;padding:7px 14px;cursor:pointer;font-family:inherit">تست موازی همه متودها</button><div id="race-results" style="font-size:13px;line-height:2"></div><p>هر متود تنظیمات و هسته خودش را دارد. تست موازی هنوز پیاده نشده؛ امتیازی نمایش داده نمی‌شود تا واقعاً سنجیده شود.</p><div id="methods"></div>
 <div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:14px">
@@ -104,6 +105,7 @@ function render(){
   const activeName=(methods.find(m=>m.id===snapshot?.active_method)||{}).name||'';
   $('headline').textContent=phase==='connected'?('متصل با '+activeName):phase==='connecting'?'در حال اتصال…':'قطع است';
   $('test').style.display=phase==='connected'?'inline-block':'none';
+  $('resolve-journal').style.display=phase==='error'?'inline-block':'none';
   $('meta').innerHTML=snapshot?.local_proxy
     ? 'پروکسی محلی واقعی: <span dir="ltr">'+snapshot.local_proxy+'</span><br>شهر و IP خروجی هنوز سنجیده نشده‌اند.'
     : 'هنوز داده‌ای سنجیده نشده است.';
@@ -237,6 +239,11 @@ $('test').onclick=async()=>{
   try{const ms=await invoke('test_active_connection'); $('latency').textContent=ms+' ms';}
   catch(e){$('latency').textContent='ناموفق'; $('error').textContent=String(e);}
   $('test').disabled=false;
+};
+$('resolve-journal').onclick=async()=>{
+  try{snapshot=await invoke('resolve_proxy_journal',{forceRestore:true});}
+  catch(e){$('error').textContent=String(e);}
+  render();
 };
 async function disconnect(){
   $('error').textContent='';
